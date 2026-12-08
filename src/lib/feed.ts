@@ -3,6 +3,7 @@
 // nový článek se objeví bez rebuildu webu (s ~10min cache GitHub Pages).
 
 import { building } from '$app/environment';
+import { base } from '$app/paths';
 
 export const FEED_BASE = 'https://arup-cas.github.io/aiscr-news';
 const SITE = 'amcr-info';
@@ -59,7 +60,14 @@ async function fetchJson(fetchFn: FetchFn, url: string): Promise<any | null> {
 		}
 		return null;
 	}
-	return res.json();
+	try {
+		return await res.json();
+	} catch (err) {
+		// Poškozená odpověď (např. HTML z proxy místo JSON) se v prohlížeči
+		// polyká stejně jako síťová chyba; při buildu shodí build.
+		if (building) throw new Error(`Newsfeed není platný JSON: ${url} (${err})`);
+		return null;
+	}
 }
 
 /** Načte položky feedu pro daný jazyk; bez překladu doplní češtinu. */
@@ -134,6 +142,8 @@ export async function fetchNewsSlugs(fetchFn: FetchFn): Promise<string[]> {
 	return (feed.items as FeedItem[]).filter((i) => i.type === 'news').map((i) => i.slug);
 }
 
+/** Jazyk podle cesty; cesta může obsahovat base (BASE_PATH), ten se odřízne. */
 export function localeFromPathname(pathname: string): string {
-	return pathname.startsWith('/en') ? 'en' : 'cs';
+	const path = base && pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
+	return path === '/en' || path.startsWith('/en/') ? 'en' : 'cs';
 }

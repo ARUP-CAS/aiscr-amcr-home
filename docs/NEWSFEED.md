@@ -103,8 +103,9 @@ fungují vždy).
 - CI (`.github/workflows/build.yml`) spouští `pnpm check` a `pnpm build` i pro
   pull requesty, takže změna smlouvy feedu se projeví už před mergem.
 - HTML aktualit sanitizuje generátor feedu; v prohlížeči se sanitizuje ještě
-  jednou přes DOMPurify (obrana do hloubky). Prerenderovaný výstup (to, co
-  vidí crawleři a návštěvníci bez JS) spoléhá jen na sanitizaci generátoru —
+  jednou přes DOMPurify (obrana do hloubky), a to u obsahu načteného živě
+  z feedu (úprava aktuality po buildu, SPA fallback). Prerenderovaný výstup (první
+  načtení stránky — Svelte ho při hydrataci nepřepisuje) spoléhá jen na sanitizaci generátoru —
   zbytkové riziko kompromitovaného feedu v době buildu je vědomě přijaté.
 - Quick-info se načítá jen v prohlížeči — návštěvníci bez JavaScriptu ho
   neuvidí. Je to záměr: upozornění se musí dát zveřejnit i stáhnout bez buildu.
