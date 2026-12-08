@@ -13,4 +13,7 @@
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteRule ^(en/)?aktuality/ /404.html [L]
 </IfModule>
+# Zástupný blog AMČR-PAS (/blog/) byl ve v1.1.0 odstraněn; staré odkazy
+# přesměrujeme na stránku AMČR-PAS.
+RedirectMatch 301 ^/(en/)?blog(/.*)?$ /$1amcr-pas/
 ErrorDocument 404 /404.html

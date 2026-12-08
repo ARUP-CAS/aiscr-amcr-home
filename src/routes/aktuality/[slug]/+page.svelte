@@ -16,13 +16,19 @@
 
 	// Prerenderovaný obsah se v prohlížeči obnoví z živého feedu,
 	// takže úpravy aktuality se propíší bez rebuildu webu.
-	let liveItem = $state<FeedItem | null>(null);
-	const news = $derived(liveItem?.slug === data.news.slug ? liveItem : data.news);
+	// Živá verze se použije jen pro stejný slug i jazyk (CS a EN sdílejí slug).
+	let live = $state<{ locale: string; item: FeedItem } | null>(null);
+	const news = $derived(
+		live && live.item.slug === data.news.slug && live.locale === currentLocale
+			? live.item
+			: data.news
+	);
 
 	$effect(() => {
 		const slug = data.news.slug;
-		fetchNewsItem(fetch, currentLocale, slug).then((item) => {
-			if (item) liveItem = item;
+		const locale = currentLocale;
+		fetchNewsItem(fetch, locale, slug).then((item) => {
+			if (item) live = { locale, item };
 		});
 	});
 
@@ -31,9 +37,10 @@
 		news.image && news.image !== `${FEED_BASE}/images/placeholder.webp` ? news.image : null
 	);
 
-	// HTML sanitizuje už generátor feedu; druhá vrstva na klientovi kryje
-	// případ kompromitovaného feedu (DOMPurify potřebuje DOM, při prerenderu
-	// se použije obsah z buildu tak, jak je).
+	// HTML sanitizuje už generátor feedu. DOMPurify na klientovi se uplatní
+	// u obsahu načteného živě z feedu (aktualizace článku, SPA fallback);
+	// prerenderovaný obsah z buildu Svelte při hydrataci nepřepisuje, ten
+	// spoléhá jen na sanitizaci generátoru (viz docs/NEWSFEED.md).
 	const safeHtml = $derived(browser ? DOMPurify.sanitize(news.html) : news.html);
 
 	function formatDate(dateString: string) {
