@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Footer komponenta
-	import { MapPin, User, Globe, Mail, Facebook, Linkedin, Youtube, Github, CircleUser, Compass, MailOpen } from '@lucide/svelte';
+	import { MapPin, User, Globe, Mail, Facebook, Linkedin, Youtube, Instagram, Github, CircleUser, Compass, MailOpen } from '@lucide/svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { base } from '$app/paths';
 	import { onMount, getContext } from 'svelte';
@@ -200,6 +200,9 @@
 					</a>
 					<a href="https://www.youtube.com/@aiscr253" target="_blank" rel="noopener noreferrer" class="text-black hover:text-gray-700 transition-colors" aria-label={m['aria.youtube']()}>
 						<Youtube size="20" />
+					</a>
+					<a href="https://www.instagram.com/aiscr_vvi/" target="_blank" rel="noopener noreferrer" class="text-black hover:text-gray-700 transition-colors" aria-label={m['aria.instagram']()}>
+						<Instagram size="20" />
 					</a>
 					<a href="https://bsky.app/profile/aiscr.bsky.social" target="_blank" rel="noopener noreferrer" class="text-black hover:text-gray-700 transition-colors" aria-label={m['aria.bluesky']()}>
 						<svg width="20" height="20" viewBox="0 0 600 530" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
