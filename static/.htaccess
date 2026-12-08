@@ -1,0 +1,16 @@
+# Konfigurace pro Apache hosting (nasazuje se automaticky s buildem).
+#
+# Detaily aktualit /aktuality/<slug>/ známé v době buildu jsou vygenerované
+# jako statické HTML. Aktuality publikované do sdíleného newsfeedu
+# (https://github.com/ARUP-CAS/aiscr-news) později žádný soubor nemají —
+# pro ně server podá SPA fallback 404.html, který aktualitu načte z feedu
+# přímo v prohlížeči. Bez tohoto pravidla by nové aktuality fungovaly až po
+# dalším buildu a nasazení webu. Vyžaduje AllowOverride (FileInfo) pro
+# kořen webu. Detaily viz docs/NEWSFEED.md.
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteCond %{REQUEST_FILENAME} !-d
+	RewriteRule ^(en/)?aktuality/ /404.html [L]
+</IfModule>
+ErrorDocument 404 /404.html

@@ -4,18 +4,10 @@
   import { getLocale } from '$lib/paraglide/runtime.js';
   import { base } from '$app/paths';
 
-  interface NewsItem {
-    slug: string;
-    title: string;
-    excerpt: string;
-    date: string;
-    time: string;
-    badge: string;
-    image: string;
-  }
+  import type { FeedItem } from '$lib/feed';
 
   interface Props {
-    news?: NewsItem[];
+    news?: FeedItem[];
   }
 
   let { news = [] }: Props = $props();
@@ -89,29 +81,20 @@
       {#each visibleNews as item}
         {@const { text: displayText, isTruncated } = truncateText(item.excerpt)}
         <article class="hover:shadow-lg transition-shadow overflow-hidden" style="background-color: rgba(255, 255, 255, 0.8); display: flex; flex-direction: column;">
-          <!-- Obrázek - skryt -->
-          {#if false}
-            <div class="aspect-video overflow-hidden">
-              <img 
-                src={item.image} 
-                alt={item.title} 
-                class="w-full h-full object-cover"
-              />
-            </div>
-          {/if}
-          
           <div style="padding: 24px; flex: 1; display: flex; flex-direction: column;">
             <!-- Časová známka -->
             <div class="flex items-center gap-2 mb-3" style="font-family: 'Roboto', sans-serif; font-size: 12px; color: #666;">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>{formatDate(item.date)} • {item.time}</span>
+              <span>{formatDate(item.date)}{#if item.time} • {item.time}{/if}</span>
             </div>
             
-            <span class="inline-block bg-primary" style="font-family: 'Roboto', sans-serif; font-size: 12px; font-weight: 700; color: #FFFFFF; margin-bottom: 16px; padding: 6px 12px; width: fit-content;">
-              {item.badge}
-            </span>
+            {#if item.badge}
+              <span class="inline-block bg-primary" style="font-family: 'Roboto', sans-serif; font-size: 12px; font-weight: 700; color: #FFFFFF; margin-bottom: 16px; padding: 6px 12px; width: fit-content;">
+                {item.badge}
+              </span>
+            {/if}
             <h3 style="font-family: 'Roboto', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 12px;">
               <a href="{newsBasePath}/{item.slug}" class="hover:text-primary transition-colors" style="color: #000000; text-decoration: none;">
                 {item.title}

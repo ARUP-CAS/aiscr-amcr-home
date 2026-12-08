@@ -10,16 +10,31 @@
   import News from '$lib/components/News.svelte';
   import FAQ from '$lib/components/FAQ.svelte';
   import Footer from '$lib/components/Footer.svelte';
+  import { page } from '$app/state';
+  import { fetchNews, localeFromPathname, type FeedItem } from '$lib/feed';
   
   let { data }: { data: PageData } = $props();
+
+  // Prerenderovaný seznam se v prohlížeči obnoví z živého feedu,
+  // takže nové aktuality se objeví bez rebuildu webu.
+  const feedLocale = $derived(localeFromPathname(page.url.pathname));
+  let liveNews = $state<Record<string, FeedItem[]>>({});
+  const news = $derived(liveNews[feedLocale] ?? data.news);
+
+  $effect(() => {
+    const locale = feedLocale;
+    fetchNews(fetch, locale).then((items) => {
+      if (items.length > 0) liveNews[locale] = items;
+    });
+  });
   let isBannerClosed = $state(false);
   let isScrolled = $state(false);
   
   // Získej poslední aktualitu pro banner
-  const latestNews = $derived(data.news && data.news.length > 0 ? {
-    slug: data.news[0].slug,
-    title: data.news[0].title,
-    date: data.news[0].date
+  const latestNews = $derived(news.length > 0 ? {
+    slug: news[0].slug,
+    title: news[0].title,
+    date: news[0].date
   } : undefined);
 </script>
 
@@ -37,7 +52,7 @@
     <QuickApps />
     <Tools />
     <AdditionalServices />
-    <News news={data.news} />
+    <News {news} />
     <FAQ />
   </main>
   

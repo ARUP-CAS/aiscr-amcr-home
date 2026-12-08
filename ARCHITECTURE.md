@@ -34,7 +34,7 @@ Tento dokument popisuje obecné principy, architektonické rozhodnutí a konvenc
 
 ### Další nástroje
 - **Paraglide JS** - i18n řešení pro vícejazyčnost (cs/en)
-- **MDSvex** - Markdown preprocessor pro Svelte
+- **DOMPurify** - Sanitizace HTML aktualit ze sdíleného newsfeedu
 - **Lucide Svelte** - Ikony
 - **ESLint + Prettier** - Code linting a formátování
 
@@ -63,38 +63,26 @@ aiscr-amcr-home/
 │   │   │   ├── amcr-pas/        # Komponenty specifické pro AMČR-PAS
 │   │   │   │   ├── AmcrPasHero.svelte
 │   │   │   │   ├── AmcrPasAbout.svelte
-│   │   │   │   ├── AmcrPasBlog.svelte
 │   │   │   │   ├── AmcrPasFAQ.svelte
 │   │   │   │   ├── UsefulInfo.svelte
 │   │   │   │   └── Downloads.svelte
 │   │   │   └── markdown-layout.svelte
+│   │   ├── feed.ts              # Klient sdíleného newsfeedu aiscr-news
 │   │   └── paraglide/           # Generované i18n soubory
 │   ├── routes/                  # SvelteKit routing
 │   │   ├── +layout.svelte       # Root layout
 │   │   ├── +layout.ts           # Root layout load
 │   │   ├── +page.svelte         # Homepage (AMČR)
-│   │   ├── +page.ts             # Homepage data load (novinky)
+│   │   ├── +page.ts             # Homepage data load (aktuality z newsfeedu)
 │   │   ├── amcr-pas/            # AMČR-PAS sekce
 │   │   │   └── +page.svelte
 │   │   ├── downloads/           # Ke stažení
 │   │   │   └── +page.svelte
-│   │   ├── aktuality/[slug]/    # Detail novinky
+│   │   ├── aktuality/[slug]/    # Detail aktuality (z newsfeedu)
 │   │   │   ├── +page.svelte
 │   │   │   └── +page.ts
-│   │   ├── blog/                # Blog (AMČR-PAS)
-│   │   │   ├── +page.svelte
-│   │   │   ├── +page.server.ts
-│   │   │   └── [slug]/
-│   │   │       ├── +page.svelte
-│   │   │       └── +page.ts
-│   │   └── en/                  # Anglické varianty
-│   │       ├── +page.svelte
-│   │       └── aktuality/[slug]/
-│   ├── content/                 # Markdown obsah
-│   │   ├── news/                # Novinky (hlavní stránka)
-│   │   │   ├── *_cs.md
-│   │   │   └── *_en.md
-│   │   └── blog/                # Blog články (AMČR-PAS)
+│   │   └── en/aktuality/[slug]/ # Jen entries() pro prerender EN detailů
+│   │       └── +page.ts
 │   ├── app.css                  # Globální Tailwind import a design systém
 │   ├── app.html                 # HTML template s GA4
 │   ├── hooks.server.ts          # Server hooks (i18n middleware)
@@ -116,7 +104,7 @@ aiscr-amcr-home/
 1. **Komponenty v `src/lib/components/`** - Všechny znovupoužitelné UI komponenty
 2. **AMČR-PAS komponenty v `src/lib/components/amcr-pas/`** - Specifické pro sekci AMČR-PAS
 3. **Routes v `src/routes/`** - File-based routing dle SvelteKit konvencí
-4. **Obsah v `src/content/`** - Markdown soubory (novinky, blog články)
+4. **Aktuality a quick-info ve sdíleném repu [aiscr-news](https://github.com/ARUP-CAS/aiscr-news)** - web je načítá z JSON feedu (viz [docs/NEWSFEED.md](docs/NEWSFEED.md))
 5. **Statické soubory v `static/`** - Obrázky, fonty, robots.txt
 6. **Překlady v `messages/`** - JSON soubory pro i18n
 
@@ -125,11 +113,9 @@ aiscr-amcr-home/
 | URL | Popis | Komponenty |
 |-----|-------|------------|
 | `/` | Hlavní stránka AMČR | Hero, Features, QuickApps, Tools, AdditionalServices, News, FAQ |
-| `/amcr-pas` | AMČR-PAS portál | AmcrPasHero, AmcrPasAbout, UsefulInfo, AmcrPasBlog, AmcrPasFAQ, Downloads |
+| `/amcr-pas` | AMČR-PAS portál | AmcrPasHero, AmcrPasAbout, UsefulInfo, AmcrPasFAQ, Downloads |
 | `/downloads` | Ke stažení | DownloadsHero, DownloadsSection |
-| `/aktuality/[slug]` | Detail novinky | Markdown layout |
-| `/blog` | Blog AMČR-PAS | Blog listing |
-| `/blog/[slug]` | Detail blog článku | Blog detail |
+| `/aktuality/[slug]` | Detail aktuality | HTML z newsfeedu (DOMPurify) |
 
 ---
 
@@ -177,7 +163,7 @@ Data se předávají explicitně skrze props z rodičovské komponenty do potomk
 Komponenty jsou **autonomní** - získávají data buď:
 1. Z props (když data přicházejí z rodiče)
 2. Z i18n (překlady)
-3. Z vlastního načtení (např. blog listing načítá markdown soubory)
+3. Z vlastního načtení (např. NewsBanner načítá quick-info z newsfeedu v prohlížeči)
 
 ### Sdílené komponenty
 
@@ -192,17 +178,9 @@ Některé komponenty jsou sdílené mezi stránkami:
 Pro server-side data loading se používají `+page.server.ts` a `+page.ts` soubory:
 
 ```typescript
-// routes/+page.ts - načítání novinek pro homepage
-export const load = async () => {
-  const allModules = import.meta.glob('/src/content/news/*.md', { eager: true });
-  const news = Object.entries(allModules)
-    .map(([path, module]) => {
-      const { metadata } = module as any;
-      return { slug: metadata.slug, title: metadata.title, ... };
-    })
-    .filter(post => post.published && post.locale === locale)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  return { news };
+// routes/+page.ts - aktuality pro homepage ze sdíleného newsfeedu
+export const load: PageLoad = async ({ fetch, url }) => {
+  return { news: await fetchNews(fetch, localeFromPathname(url.pathname)) };
 };
 ```
 
@@ -395,7 +373,7 @@ routes/
 ├── +layout.svelte          → Layout pro všechny stránky
 ├── +layout.ts              → prerender = true
 ├── +page.svelte            → / (homepage)
-├── +page.ts                → Data load (novinky)
+├── +page.ts                → Data load (aktuality z newsfeedu)
 ├── amcr-pas/
 │   └── +page.svelte        → /amcr-pas
 ├── downloads/
@@ -403,15 +381,9 @@ routes/
 ├── aktuality/[slug]/
 │   ├── +page.svelte        → /aktuality/[slug]
 │   └── +page.ts
-├── blog/
-│   ├── +page.svelte        → /blog (listing)
-│   ├── +page.server.ts     → Server load
-│   └── [slug]/
-│       ├── +page.svelte    → /blog/[slug]
-│       └── +page.ts
-└── en/                     → Anglické varianty
-    ├── +page.svelte
-    └── aktuality/[slug]/
+└── en/aktuality/[slug]/
+    └── +page.ts            → jen entries() pro prerender /en/aktuality/[slug]
+                              (vykreslí CS routa přes paraglide reroute)
 ```
 
 ### Prerenderování
@@ -434,6 +406,7 @@ const config = {
     adapter: adapter({
       pages: 'build',
       assets: 'build',
+      fallback: '404.html', // SPA fallback pro aktuality publikované po buildu
       strict: true
     }),
     paths: {
@@ -444,8 +417,7 @@ const config = {
         '/', '/en', '/en/',
         '/amcr-pas', '/en/amcr-pas',
         '/downloads', '/en/downloads',
-        '/blog', '/en/blog',
-        // + dynamické slugy
+        // + detaily aktualit z entries() (živý newsfeed)
       ]
     }
   }
@@ -454,60 +426,14 @@ const config = {
 
 ---
 
-## Markdown obsah
+## Aktuality a quick-info (newsfeed)
 
-### MDSvex konfigurace
-
-```javascript
-// svelte.config.js
-import { mdsvex } from 'mdsvex';
-
-const config = {
-  preprocess: [vitePreprocess(), mdsvex({ extensions: ['.md', '.svx'] })],
-  extensions: ['.svelte', '.svx', '.md']
-};
-```
-
-### Novinky vs Blog
-
-Projekt má dva typy markdown obsahu:
-
-| Typ | Složka | Použití | Zobrazení |
-|-----|--------|---------|-----------|
-| Novinky | `src/content/news/` | Hlavní stránka AMČR | News komponenta + detail |
-| Blog | `src/content/blog/` | AMČR-PAS sekce | Blog listing + detail |
-
-### Frontmatter metadata
-
-```markdown
----
-slug: nazev-novinky
-title: Název novinky
-excerpt: Krátký popis pro náhled (1-2 věty).
-date: 2025-01-22
-time: "10:00"
-badge: Novinka
-published: true
-locale: cs
-image: /images/blog/placeholder.webp
----
-
-# Obsah
-
-Text v markdown formátu...
-```
-
-### Načítání obsahu
-
-```typescript
-const allModules = import.meta.glob('/src/content/news/*.md', { eager: true });
-const news = Object.entries(allModules)
-  .map(([path, module]) => {
-    const { metadata } = module as any;
-    return { slug: metadata.slug, title: metadata.title, ... };
-  })
-  .filter(post => post.published && post.locale === locale);
-```
+Aktuality a quick-info se nepíšou v tomto repozitáři, ale ve sdíleném repu
+[aiscr-news](https://github.com/ARUP-CAS/aiscr-news) (web `amcr-info`). Web je
+načítá z JSON feedu na GitHub Pages: při buildu se prerenderují, v prohlížeči
+se obnovují živě a quick-info se načítá jen v prohlížeči. Podrobnosti
+(klient `src/lib/feed.ts`, SPA fallback, `.htaccess`, sanitizace) jsou
+v [docs/NEWSFEED.md](docs/NEWSFEED.md).
 
 ---
 
@@ -569,8 +495,9 @@ build/
 ├── en/                      # Anglické stránky
 ├── amcr-pas/                # AMČR-PAS
 ├── downloads/               # Ke stažení
-├── blog/                    # Blog
-├── aktuality/               # Novinky
+├── aktuality/               # Detaily aktualit (z newsfeedu)
+├── 404.html                 # SPA fallback
+├── .htaccess                # Fallback pravidla pro Apache
 ├── images/                  # Statické obrázky
 └── robots.txt
 ```

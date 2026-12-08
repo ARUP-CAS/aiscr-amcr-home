@@ -24,7 +24,6 @@ Webová prezentace **Archeologické mapy České republiky (AMČR)**. Projekt je
 | [Svelte](https://svelte.dev/) | 5.x | UI framework s runes API |
 | [Tailwind CSS](https://tailwindcss.com/) | 4.x | Utility-first CSS |
 | [Paraglide](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) | 2.x | i18n lokalizace |
-| [MDsveX](https://mdsvex.pngwn.io/) | 0.12 | Markdown pro Svelte |
 | [Lucide](https://lucide.dev/) | - | Ikony |
 | [TypeScript](https://www.typescriptlang.org/) | 5.x | Typová kontrola |
 | [Vite](https://vite.dev/) | 7.x | Nástorj pro buildování |
@@ -80,19 +79,16 @@ aiscr-amcr-home/
 │   ├── cs.json                  # Čeština
 │   └── en.json                  # Angličtina
 ├── src/
-│   ├── content/                 # Markdown obsah
-│   │   ├── news/                # Novinky (hlavní stránka)
-│   │   └── blog/                # Blog články (AMČR-PAS)
 │   ├── lib/
 │   │   ├── components/          # Svelte komponenty
 │   │   │   ├── amcr-pas/        # Komponenty pro AMČR-PAS
 │   │   │   └── *.svelte         # Sdílené komponenty
+│   │   ├── feed.ts              # Klient sdíleného newsfeedu aiscr-news
 │   │   └── paraglide/           # Generované i18n soubory
 │   └── routes/                  # SvelteKit routes
 │       ├── +page.svelte         # Hlavní stránka
 │       ├── amcr-pas/            # AMČR-PAS sekce
-│       ├── aktuality/           # Detail novinek
-│       ├── blog/                # Blog sekce
+│       ├── aktuality/           # Detail aktualit (z newsfeedu)
 │       └── downloads/           # Ke stažení
 ├── static/                      # Statické soubory
 │   ├── images/                  # Obrázky
@@ -150,43 +146,12 @@ Projekt používá **Paraglide** pro vícejazyčnou podporu (čeština, angličt
 
 ## 📝 Správa obsahu
 
-### Přidání novinky
+### Aktuality a quick-info
 
-Vytvoř nový soubor v `src/content/news/`:
-
-```markdown
----
-slug: nazev-novinky
-title: Název novinky
-excerpt: Krátký popis pro náhled (1-2 věty).
-date: 2024-12-10
-time: "10:00"
-badge: Událost
-published: true
-locale: cs
-image: /images/blog/placeholder.webp
----
-
-# Obsah novinky
-
-Text v markdown formátu...
-```
-
-| Pole | Popis |
-|------|-------|
-| `slug` | URL adresa (bez diakritiky, pomlčky místo mezer) |
-| `title` | Název novinky |
-| `excerpt` | Krátký popis pro náhled |
-| `date` | Datum ve formátu `YYYY-MM-DD` |
-| `time` | Čas publikace (volitelné) |
-| `badge` | Štítek: "Událost", "Novinka", "Aktualizace" |
-| `published` | `true` = zobrazit, `false` = skrýt |
-| `locale` | `cs` pro češtinu, `en` pro angličtinu |
-| `image` | Cesta k obrázku |
-
-### Přidání blog článku (AMČR-PAS)
-
-Stejná struktura jako novinky, ale soubor vytvoř v `src/content/blog/`.
+Aktuality i quick-info (upozornění v pruhu pod hlavičkou) se píšou ve sdíleném
+repozitáři [aiscr-news](https://github.com/ARUP-CAS/aiscr-news) s webem
+`amcr-info`, ne zde. Na webu se objeví bez buildu a nasazení. Podrobnosti
+v [docs/NEWSFEED.md](docs/NEWSFEED.md).
 
 ### Přidání souboru ke stažení
 
@@ -203,7 +168,6 @@ Stejná struktura jako novinky, ale soubor vytvoř v `src/content/blog/`.
 2. Pro optimalizaci použij WebP formát
 3. Doporučené rozměry:
    - Hero obrázky: max 2400px šířka
-   - Blog náhledy: 800x450px
    - Ikony/loga: SVG nebo PNG
 
 ---
@@ -237,9 +201,7 @@ Projekt používá `@sveltejs/adapter-static` pro generování statických HTML 
 | `/` | Hlavní stránka AIS ČR |
 | `/amcr-pas` | AMČR-PAS – Portál amatérských spolupracovníků |
 | `/downloads` | Ke stažení |
-| `/aktuality/[slug]` | Detail novinky |
-| `/blog` | Blog AMČR-PAS |
-| `/blog/[slug]` | Detail blog článku |
+| `/aktuality/[slug]` | Detail aktuality (ze sdíleného newsfeedu) |
 
 ---
 
