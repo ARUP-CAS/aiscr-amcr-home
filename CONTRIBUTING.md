@@ -1,138 +1,30 @@
 # Návod pro správu obsahu - AMČR web
 
-Tento návod popisuje, jak přidat nové novinky, blog články, aktualizovat překlady a deployovat web.
+Tento návod popisuje, jak spravovat obsah webu, aktualizovat překlady a deployovat web.
 
 ## Obsah
 
-1. [Přidání novinky](#přidání-novinky)
-2. [Přidání blog článku](#přidání-blog-článku-amčr-pas)
-3. [Správa sekcí ke stažení](#správa-sekcí-ke-stažení)
-4. [Internacionalizace (překlady)](#internacionalizace-překlady)
-5. [Optimalizace obrázků](#optimalizace-obrázků)
-6. [Build a deployment](#build-a-deployment)
-7. [GitHub Release](#github-release)
-8. [Časté problémy a řešení](#časté-problémy-a-řešení)
+1. [Aktuality a quick-info](#aktuality-a-quick-info)
+2. [Správa sekcí ke stažení](#správa-sekcí-ke-stažení)
+3. [Internacionalizace (překlady)](#internacionalizace-překlady)
+4. [Optimalizace obrázků](#optimalizace-obrázků)
+5. [Build a deployment](#build-a-deployment)
+6. [GitHub Release](#github-release)
+7. [Časté problémy a řešení](#časté-problémy-a-řešení)
 
 ---
 
-## Přidání novinky
+## Aktuality a quick-info
 
-Novinky se zobrazují na hlavní stránce AMČR v sekci "Aktuality".
+Aktuality (sekce „Aktuality“ na úvodní stránce, detail `/aktuality/<slug>/`)
+i quick-info (krátké upozornění v pruhu pod hlavičkou, např. výpadek AMČR) se
+**píšou v repozitáři [aiscr-news](https://github.com/ARUP-CAS/aiscr-news)**,
+ne zde. Postup je v README aiscr-news; položka musí mít v `item.yaml` uvedený
+web `amcr-info`. Po merge do `main` v aiscr-news se na webu objeví do ~10 minut
+bez buildu a nasazení webu.
 
-### 1. Vytvoření markdown souboru
-
-Vytvoř nový soubor v `src/content/news/` s konvencí `YYYY-MM-DD_locale.md`:
-
-```markdown
----
-slug: nazev-novinky
-title: Název novinky
-excerpt: Krátký popis pro náhled (1-2 věty).
-date: 2025-06-15
-time: "10:00"
-badge: Novinka
-published: true
-locale: cs
-image: /images/blog/placeholder.webp
----
-
-# Obsah novinky
-
-Text v markdown formátu...
-```
-
-### 2. Parametry frontmatter
-
-| Parametr | Povinný | Popis | Příklad |
-|----------|---------|-------|---------|
-| `slug` | Ano | URL (bez diakritiky, pomlčky) | `nova-verze-amcr` |
-| `title` | Ano | Název novinky | `"Nová verze AMČR"` |
-| `excerpt` | Ano | Krátký popis pro preview | `"Představujeme..."` |
-| `date` | Ano | Datum ve formátu `YYYY-MM-DD` | `"2025-06-15"` |
-| `time` | Ne | Čas publikace | `"10:00"` |
-| `badge` | Ano | Štítek | `"Novinka"`, `"Událost"`, `"Aktualizace"` |
-| `published` | Ano | Publikovat? | `true` nebo `false` |
-| `locale` | Ano | Jazyk | `"cs"` nebo `"en"` |
-| `image` | Ano | Cesta k náhledovému obrázku | `/images/blog/placeholder.webp` |
-
-### 3. Anglická verze
-
-Pro anglickou verzi vytvoř soubor se suffixem `_en.md`:
-
-```
-src/content/news/
-├── 2025-06-15_cs.md    # Česká verze
-└── 2025-06-15_en.md    # Anglická verze
-```
-
-### 4. Aktualizace prerender konfigurace
-
-Po přidání novinky aktualizuj `svelte.config.js`:
-
-```javascript
-prerender: {
-    entries: [
-        // ... existující cesty
-        '/aktuality/nazev-novinky',
-        '/en/aktuality/nazev-novinky',
-    ]
-}
-```
-
----
-
-## Přidání blog článku (AMČR-PAS)
-
-Blog články se zobrazují v sekci AMČR-PAS.
-
-### 1. Vytvoření souboru
-
-Vytvoř soubor v `src/content/blog/`:
-
-```markdown
----
-slug: nazev-clanku
-title: "Název článku"
-excerpt: "Krátký popis (1-2 věty)"
-date: "2025-06-15"
-category: "Návody"
-published: true
-locale: "cs"
-readingTime: "5 minut"
-author: "Jméno Autora"
-authorRole: "Role"
-authorImage: "/images/blog/author/foto.webp"
-image: "/images/blog/nahled.webp"
----
-
-## Úvod
-
-Text článku...
-
-![Popis obrázku](/images/blog/foto.webp)
-```
-
-### 2. Přidání slug do svelte.config.js
-
-```javascript
-prerender: {
-    entries: [
-        // ... existující cesty
-        '/blog/nazev-clanku',
-        '/en/blog/nazev-clanku',
-    ]
-}
-```
-
-### 3. Více autorů
-
-Oddělte čárkou (name, role i image musí mít stejný počet položek):
-
-```yaml
-author: "Jan Novák, Marie Nováková"
-authorRole: "Archeolog, Datová kurátorka"
-authorImage: "/images/blog/author/novak.webp, /images/blog/author/novakova.webp"
-```
+Technické detaily (klient feedu, prerender, SPA fallback, `.htaccess`) jsou
+v [docs/NEWSFEED.md](docs/NEWSFEED.md).
 
 ---
 
@@ -235,8 +127,6 @@ Odkazy v komponentách musí respektovat locale:
 | Typ obrázku | Max rozměry | Formát |
 |-------------|-------------|--------|
 | Hero pozadí | 2400px šířka | WebP |
-| Blog náhledy | 800x450px | WebP, 85% |
-| Blog obrázky v článku | 1600px šířka | WebP, 85% |
 | Sekce pozadí | 2600px šířka | WebP |
 | Loga | 800px | PNG/WebP |
 
@@ -296,12 +186,12 @@ ls -la static/images/amcr-pas/bg-amcr-pas-hero.webp
 # V kódu: /images/amcr-pas/bg-amcr-pas-hero.webp
 ```
 
-### Novinka/článek se nezobrazuje
+### Aktualita nebo quick-info se nezobrazuje
 
-1. Zkontroluj frontmatter: `published: true`
-2. Zkontroluj `locale: cs` (nebo `en`)
-3. Přidej slug do `svelte.config.js` prerender entries
-4. Rebuild: `pnpm build`
+1. V aiscr-news zkontroluj `item.yaml`: `published: true` a `sites` obsahuje `amcr-info`.
+2. Zkontroluj, že položka je ve feedu: https://arup-cas.github.io/aiscr-news/feed/amcr-info/cs.json
+3. Počkej ~10 minut (cache GitHub Pages) a obnov stránku.
+4. Detail nové aktuality vrací 404 → na serveru se neuplatnil `.htaccess` (viz [docs/NEWSFEED.md](docs/NEWSFEED.md)).
 
 ### Překlady nefungují
 
@@ -317,19 +207,6 @@ Přidej novou cestu do `svelte.config.js` prerender entries:
 ```javascript
 prerender: { entries: [ ..., '/novy/url' ] }
 ```
-
----
-
-## Checklist pro novou novinku
-
-- [ ] Markdown soubor má správný frontmatter (všechna povinná pole)
-- [ ] Slug je unikátní
-- [ ] Obrázky jsou optimalizované (WebP, správné rozměry)
-- [ ] Cesty k obrázkům jsou správné
-- [ ] Slug přidán do `svelte.config.js` prerender entries
-- [ ] Build projde bez chyb (`pnpm build`)
-- [ ] Novinky se zobrazují na hlavní stránce (CS i EN)
-- [ ] Detail novinky funguje (`/aktuality/slug` i `/en/aktuality/slug`)
 
 ---
 

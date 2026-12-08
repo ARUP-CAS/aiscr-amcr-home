@@ -1,20 +1,17 @@
-import { mdsvex } from 'mdsvex';
 import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
-	preprocess: [
-		vitePreprocess(), 
-		mdsvex({
-			extensions: ['.md']
-		})
-	],
+	preprocess: [vitePreprocess()],
 	kit: {
 		adapter: adapter({
 			pages: 'build',
 			assets: 'build',
-			fallback: undefined,
+			// SPA fallback: aktuality publikované do newsfeedu po posledním buildu
+			// nemají vygenerované HTML — hosting pro ně servíruje 404.html,
+			// které aktualitu načte z feedu v prohlížeči (viz docs/NEWSFEED.md).
+			fallback: '404.html',
 			precompress: false,
 			strict: true
 		}),
@@ -26,10 +23,11 @@ const config = {
 		},
 		prerender: {
 			entries: [
+				// Detaily aktualit /aktuality/<slug>/ se generují z newsfeedu — viz
+				// entries() v src/routes/aktuality/[slug]/+page.ts; anglické varianty
+				// najde crawler z odkazů na /en/.
 				'/',
 				'/en/',
-				'/blog/',
-				'/en/blog/',
 				'/amcr-pas/',
 				'/en/amcr-pas/',
 				'/downloads/',
@@ -45,7 +43,7 @@ const config = {
 			handleUnseenRoutes: 'warn'
 		}
 	},
-	extensions: ['.svelte', '.md']
+	extensions: ['.svelte']
 };
 
 export default config;

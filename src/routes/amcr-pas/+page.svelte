@@ -3,7 +3,6 @@
   import AmcrPasHero from '$lib/components/amcr-pas/AmcrPasHero.svelte';
   import AmcrPasAbout from '$lib/components/amcr-pas/AmcrPasAbout.svelte';
   import UsefulInfo from '$lib/components/amcr-pas/UsefulInfo.svelte';
-  import AmcrPasBlog from '$lib/components/amcr-pas/AmcrPasBlog.svelte';
   import AmcrPasFAQ from '$lib/components/amcr-pas/AmcrPasFAQ.svelte';
   import Downloads from '$lib/components/amcr-pas/Downloads.svelte';
   import Footer from '$lib/components/Footer.svelte';
@@ -16,7 +15,6 @@
     <AmcrPasHero />
     <AmcrPasAbout />
     <UsefulInfo />
-    <AmcrPasBlog />
     <AmcrPasFAQ />
     <Downloads />
   </main>

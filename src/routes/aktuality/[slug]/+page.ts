@@ -1,64 +1,23 @@
 import { error } from '@sveltejs/kit';
+import { fetchNewsItem, fetchNewsSlugs, localeFromPathname } from '$lib/feed';
 import type { PageLoad, EntryGenerator } from './$types';
 
-// Entries pro prerender - generuje URL pouze pro české aktuality
-export const entries: EntryGenerator = async () => {
-	const modules = import.meta.glob('/src/content/news/*.md', { eager: true });
+export const load: PageLoad = async ({ params, fetch, url }) => {
+	const locale = localeFromPathname(url.pathname);
+	const item = await fetchNewsItem(fetch, locale, params.slug);
 
-	const slugs = Object.entries(modules)
-		.map(([_path, module]) => {
-			const { metadata } = module as any;
-			return { slug: metadata.slug, locale: metadata.locale || 'cs' };
-		})
-		.filter((item) => item.locale === 'cs')
-		.map(({ slug }) => ({ slug }));
-
-	return slugs;
-};
-
-export const load: PageLoad = async ({ params, url }) => {
-	try {
-		// Zjisti aktuální jazyk z URL
-		const locale = url.pathname.startsWith('/en') ? 'en' : 'cs';
-		
-		// Načti všechny aktuality
-		const modules = import.meta.glob('/src/content/news/*.md', { eager: true });
-
-		// Vytvoř pole aktualit s metadaty
-		const allNews = Object.entries(modules).map(([path, module]) => ({
-			path,
-			module,
-			metadata: (module as any).metadata
-		}));
-
-		// Najdi aktualitu podle slug a locale
-		const newsItem = allNews.find(
-			(n) => n.metadata.slug === params.slug && (n.metadata.locale || 'cs') === locale
-		);
-
-		if (!newsItem) {
-			throw error(404, locale === 'en' ? 'News not found' : 'Aktualita nenalezena');
-		}
-
-		// Extrahuj metadata a content
-		const { metadata, default: content } = newsItem.module as any;
-
-		// Vrať data do komponenty
-		return {
-			news: {
-				title: metadata.title || (locale === 'en' ? 'Untitled' : 'Bez názvu'),
-				excerpt: metadata.excerpt || '',
-				date: metadata.date || new Date().toISOString().split('T')[0],
-				time: metadata.time || '00:00',
-				badge: metadata.badge || '',
-				slug: params.slug,
-				image: metadata.image,
-				content // ← Render funkce!
-			}
-		};
-	} catch (err) {
-		console.error('Error loading news:', err);
-		throw error(404, 'Aktualita nenalezena');
+	if (!item) {
+		throw error(404, locale === 'en' ? 'News not found' : 'Aktualita nenalezena');
 	}
+
+	return { news: item };
 };
 
+// Aktuality známé v době buildu se prerenderují (zpětná kompatibilita URL
+// /aktuality/<slug>/; anglické varianty najde crawler z odkazů na /en/).
+// Aktuality publikované později obslouží SPA fallback 404.html — detail se
+// pak načte z feedu až v prohlížeči (viz docs/NEWSFEED.md).
+export const entries: EntryGenerator = async () => {
+	const slugs = await fetchNewsSlugs(fetch);
+	return slugs.map((slug) => ({ slug }));
+};

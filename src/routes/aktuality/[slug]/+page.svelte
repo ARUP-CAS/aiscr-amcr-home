@@ -4,28 +4,37 @@
 	import Footer from '$lib/components/Footer.svelte';
 	import { m } from '$lib/paraglide/messages.js';
 	import { base } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { browser } from '$app/environment';
+	import DOMPurify from 'dompurify';
+	import { fetchNewsItem, localeFromPathname, FEED_BASE, type FeedItem } from '$lib/feed';
 
 	let { data }: { data: PageData } = $props();
-	let currentLocale = $state('cs');
 
-	onMount(() => {
-		const pathWithoutBase = window.location.pathname.replace(new RegExp(`^${base}`), '');
-		currentLocale = pathWithoutBase.startsWith('/en') ? 'en' : 'cs';
+	const currentLocale = $derived(localeFromPathname(page.url.pathname));
+	const localePath = $derived(currentLocale === 'en' ? `${base}/en` : base);
+
+	// Prerenderovaný obsah se v prohlížeči obnoví z živého feedu,
+	// takže úpravy aktuality se propíší bez rebuildu webu.
+	let liveItem = $state<FeedItem | null>(null);
+	const news = $derived(liveItem?.slug === data.news.slug ? liveItem : data.news);
+
+	$effect(() => {
+		const slug = data.news.slug;
+		fetchNewsItem(fetch, currentLocale, slug).then((item) => {
+			if (item) liveItem = item;
+		});
 	});
 
-	function getLocalePath(): string {
-		return currentLocale === 'en' ? `${base}/en` : base;
-	}
+	// Sdílený zástupný obrázek feedu (aktualita bez vlastního obrázku) nezobrazujeme.
+	const coverImage = $derived(
+		news.image && news.image !== `${FEED_BASE}/images/placeholder.webp` ? news.image : null
+	);
 
-	// Helper pro transformaci absolutních cest na relativní
-	function resolveImagePath(path: string | undefined): string {
-		if (!path) return '';
-		if (path.startsWith('/')) {
-			return `${base}${path}`;
-		}
-		return path;
-	}
+	// HTML sanitizuje už generátor feedu; druhá vrstva na klientovi kryje
+	// případ kompromitovaného feedu (DOMPurify potřebuje DOM, při prerenderu
+	// se použije obsah z buildu tak, jak je).
+	const safeHtml = $derived(browser ? DOMPurify.sanitize(news.html) : news.html);
 
 	function formatDate(dateString: string) {
 		const date = new Date(dateString);
@@ -38,9 +47,9 @@
 </script>
 
 <svelte:head>
-	<title>{data.news.title} - AIS ČR</title>
-	{#if data.news.excerpt}
-		<meta name="description" content={data.news.excerpt} />
+	<title>{news.title} - {currentLocale === 'en' ? 'AMCR' : 'AMČR'}</title>
+	{#if news.excerpt}
+		<meta name="description" content={news.excerpt} />
 	{/if}
 </svelte:head>
 
@@ -53,7 +62,7 @@
 			<div class="max-w-content px-4 sm:px-6 lg:px-8">
 				<!-- Zpět na aktuality -->
 				<a
-					href="{getLocalePath()}/#aktuality"
+					href="{localePath}/#aktuality"
 					class="inline-flex items-center text-primary hover:underline mb-6"
 					style="font-family: 'Roboto', sans-serif; font-size: 16px;"
 				>
@@ -65,25 +74,25 @@
 							d="M15 19l-7-7 7-7"
 						/>
 					</svg>
-					Zpět na aktuality
+					{m['news.backToNews']()}
 				</a>
 
 				<!-- Badge a čas -->
 				<div class="flex items-center gap-4 mb-6">
-					{#if data.news.badge}
+					{#if news.badge}
 						<span
 							class="bg-primary text-white px-4 py-2"
 							style="font-family: 'Roboto', sans-serif; font-size: 14px;"
 						>
-							{data.news.badge}
+							{news.badge}
 						</span>
 					{/if}
-					{#if data.news.time}
+					{#if news.time}
 						<span class="text-gray-600 flex items-center gap-2" style="font-family: 'Roboto', sans-serif;">
 							<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
 							</svg>
-							{data.news.time}
+							{news.time}
 						</span>
 					{/if}
 				</div>
@@ -92,16 +101,16 @@
 				<h1
 					style="font-family: 'Roboto Slab', serif; font-size: 48px; font-weight: 700; color: var(--color-primary); margin-bottom: 24px; line-height: 1.2;"
 				>
-					{data.news.title}
+					{news.title}
 				</h1>
 
 				<!-- Datum -->
 				<time
-					datetime={data.news.date}
+					datetime={news.date}
 					class="text-gray-600"
 					style="font-family: 'Roboto', sans-serif;"
 				>
-					Publikováno {formatDate(data.news.date)}
+					{m['news.published']()} {formatDate(news.date)}
 				</time>
 			</div>
 		</div>
@@ -109,18 +118,18 @@
 		<!-- Obsah aktuality -->
 		<div class="bg-white py-16">
 			<div class="max-w-content px-4 sm:px-6 lg:px-8">
-				{#if data.news.image}
+				{#if coverImage}
 					<img
-						src={resolveImagePath(data.news.image)}
-						alt={data.news.title}
+						src={coverImage}
+						alt=""
 						class="w-full h-auto rounded-lg mb-8"
 						style="max-height: 500px; object-fit: cover;"
 					/>
 				{/if}
 
-				<!-- MARKDOWN OBSAH -->
+				<!-- OBSAH Z FEEDU (sanitizované HTML) -->
 				<article class="prose prose-lg max-w-none" style="font-family: 'Roboto', sans-serif;">
-					{@render data.news.content()}
+					{@html safeHtml}
 				</article>
 			</div>
 		</div>
